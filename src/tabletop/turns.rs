@@ -7,6 +7,7 @@ use unfolded_tabletop::{
         DISTANCE, Framing, Orbit, Pose, Scene, TableCamera, TableCameraPlugin, TableCameraSystems,
         TableFacts,
     },
+    card_pile::CardPile,
     label_anchor::LabelAnchor,
 };
 
@@ -764,6 +765,9 @@ fn piece(
 /// One card's share of a pile's height. The pile's side shows a seam between each
 /// two cards.
 const PILE_CARD_THICKNESS: f32 = 0.0065;
+/// A pile on the board, with its top card's face, or the owner's back, lying
+/// 0.002 above it.
+const PILE: CardPile = CardPile::new(1.8, 2.5, PILE_CARD_THICKNESS, 0.002);
 
 #[allow(clippy::too_many_arguments)]
 fn pile(
@@ -784,9 +788,8 @@ fn pile(
     }
     // A card's thin paper edge is separate from the thicker single-card
     // interaction pieces. Count changes height, never the pile footprint.
-    let height = count as f32 * PILE_CARD_THICKNESS;
-    let mut pose = card_transform(seat, owner, x, z, false);
-    pose.translation.y = 0.05 + height / 2.;
+    let mut base = card_transform(seat, owner, x, z, false);
+    base.translation.y = 0.05;
     let top = cards.last();
     let key = top
         .filter(|card| card.face_up)
@@ -800,18 +803,18 @@ fn pile(
         .spawn((
             BoardPiece,
             Name::new(format!("{name} pile")),
-            Mesh3d(meshes.add(card::pile(1.8, 2.5, PILE_CARD_THICKNESS, count))),
+            Mesh3d(meshes.add(PILE.body(count))),
             MeshMaterial3d(materials.add(Color::srgb(0.72, 0.75, 0.73))),
-            pose,
+            PILE.body_pose(base, count),
         ))
         .with_child((
-            Mesh3d(meshes.add(card::face(1.8, 2.5))),
+            Mesh3d(meshes.add(PILE.top())),
             MeshMaterial3d(materials.add(StandardMaterial {
                 base_color_texture: Some(art.image(&key)),
                 unlit: true,
                 ..default()
             })),
-            Transform::from_xyz(0., height / 2. + 0.002, 0.),
+            PILE.top_on_body(count),
         ))
         .observe(
             move |mut click: On<PointerClick>,

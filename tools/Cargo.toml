@@ -8,6 +8,6 @@ license = "MIT"
 
 [dependencies]
 netrunner-unfolded = { path = ".." }
-unfolded-dev-tools = { git = "https://github.com/joeloverbeck/unfolded-tabletop", rev = "9d203192b04afa87c0e5ef13915e306af1b36b54" }
+unfolded-dev-tools = { git = "https://github.com/joeloverbeck/unfolded-tabletop", rev = "2a9dba7702e51de4f123deefacea1116ff0660fa" }
 serde_json = "1"
 tempfile = "3"
