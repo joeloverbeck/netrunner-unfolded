@@ -20,12 +20,9 @@ use bevy::{
 };
 use std::{
     path::Path,
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::{Arc, Mutex},
 };
-use unfolded_tabletop::{card, label_anchor, token};
+use unfolded_tabletop::{card, image_set, label_anchor, token};
 pub mod seat;
 mod turns;
 
@@ -51,12 +48,6 @@ impl Artwork {
             .map(|index| self.handles[index].clone())
             .expect("selected image key")
     }
-}
-
-#[derive(Resource, Clone)]
-struct Uploaded {
-    ids: Vec<AssetId<Image>>,
-    ready: Arc<AtomicBool>,
 }
 
 #[derive(Resource, Default)]
@@ -192,10 +183,7 @@ fn install(app: &mut App, verified: PreparedCollection) {
                 .load(image.key.clone())
         })
         .collect();
-    let uploaded = Uploaded {
-        ids: handles.iter().map(Handle::id).collect(),
-        ready: Arc::new(AtomicBool::new(false)),
-    };
+    let uploaded = image_set::Completion::new(handles.iter().map(Handle::id));
     let font = app.world().resource::<AssetServer>().load("ui.ttf");
     app.insert_resource(uploaded.clone())
         .insert_resource(Artwork {
@@ -220,19 +208,12 @@ fn install(app: &mut App, verified: PreparedCollection) {
     );
 }
 
-// This consumer needs upload completion, while Arkham retains its own frame-rate
-// and window-health policy. No game is created merely from an asset handle.
 fn observe_uploaded_images(
     images: Res<RenderAssets<GpuImage>>,
     queue: Res<RenderQueue>,
-    uploaded: Res<Uploaded>,
+    uploaded: Res<image_set::Completion>,
 ) {
-    if uploaded.ids.iter().all(|id| images.get(*id).is_some()) {
-        let ready = uploaded.ready.clone();
-        queue.on_submitted_work_done(move || ready.store(true, Ordering::Release));
-    } else {
-        uploaded.ready.store(false, Ordering::Release);
-    }
+    uploaded.observe(&images, &queue);
 }
 
 #[allow(clippy::too_many_arguments)] // Bevy system resources are separate scheduler inputs.
@@ -243,7 +224,7 @@ fn admit_artwork(
     images: Res<Assets<Image>>,
     fonts: Res<Assets<Font>>,
     mut font_context: ResMut<bevy::text::FontCx>,
-    uploaded: Res<Uploaded>,
+    uploaded: Res<image_set::Completion>,
     time: Res<Time>,
 ) {
     if matches!(controller.0.admission(), Admission::Refused(_)) {
@@ -290,7 +271,7 @@ fn admit_artwork(
         wrong_pixels.or_else(|| (!report.failures.is_empty()).then(|| report.failures.join("\n")))
     {
         controller.0.refuse(reason);
-    } else if report.loaded && uploaded.ready.load(Ordering::Acquire) {
+    } else if report.loaded && uploaded.is_current() {
         controller.0.admit();
     } else if controller.0.admission() == &Admission::Ready {
         controller.0.refuse(
@@ -3992,10 +3973,7 @@ mod tests {
             handles: vec![handle],
             font: Handle::default(),
         })
-        .insert_resource(Uploaded {
-            ids: vec![],
-            ready: Arc::new(AtomicBool::new(false)),
-        })
+        .insert_resource(image_set::Completion::new([]))
         .add_systems(Update, admit_artwork);
         let start = std::time::Instant::now();
         while app.world().resource::<Controller>().0.admission() == &Admission::Loading
