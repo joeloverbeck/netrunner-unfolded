@@ -36,6 +36,12 @@ not repeat the check. Running, interrupted, invalidated or missing records are
 not passing evidence. Inspect failures with `summary`, then read selected log
 ranges. Do not rerun unchanged passing work without a new concern.
 
+`scripts/check` also runs `netrunner-dev bevy-version Cargo.lock`, the shared
+`bevy_version` check. It refuses Bevy's crates or wgpu's at two versions, and a
+`wgpu-hal` other than unfolded-tabletop's patch. Netrunner takes each Bevy
+release together with unfolded-tabletop
+([its ADR 0001](https://github.com/joeloverbeck/unfolded-tabletop/blob/c592c09a81686a84b9ef8a3c00c872fec139aa92/docs/adr/0001-keep-every-game-on-the-newest-bevy.md)).
+
 ## Native preflight
 
 ```sh

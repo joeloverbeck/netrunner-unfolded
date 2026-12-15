@@ -4,6 +4,8 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 # Builds are bounded by `.cargo/config.toml`, which every Cargo command here reads.
 cargo fmt --all -- --check
+# One Bevy version and one wgpu version, with unfolded-tabletop's `wgpu-hal` patch.
+cargo run --locked -q -p netrunner-dev -- bevy-version Cargo.lock
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo clippy --locked --workspace --all-targets --features tabletop -- -D warnings
 cargo test --locked --workspace
