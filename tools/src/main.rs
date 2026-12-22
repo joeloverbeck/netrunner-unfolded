@@ -14,13 +14,22 @@ use std::{
 };
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-const HELP: &str = "netrunner-dev read|read-batch|search|summary ARGS...\nnetrunner-dev record OUTPUT_DIR -- COMMAND...\nnetrunner-dev preflight [ASSETS [OUTPUT_DIR]]\nnetrunner-dev bevy-version LOCKFILE\nReaders use the pinned shared crate with a 6000-byte bound.\nPreflight defaults to $XDG_DATA_HOME/netrunner-unfolded/turns-assets (or ~/.local/share),\nand a fresh local/verification/native-TIMESTAMP directory. Full output stays on disk.";
+const HELP: &str = "netrunner-dev read|read-batch|search|summary ARGS...\nnetrunner-dev record OUTPUT_DIR -- COMMAND...\nnetrunner-dev preflight [ASSETS [OUTPUT_DIR]]\nnetrunner-dev shared-pins MANIFEST...\nnetrunner-dev bevy-version LOCKFILE\nReaders use the pinned shared crate with a 6000-byte bound.\nPreflight defaults to $XDG_DATA_HOME/netrunner-unfolded/turns-assets (or ~/.local/share),\nand a fresh local/verification/native-TIMESTAMP directory. Full output stays on disk.";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args_os().skip(1).collect();
     if args.first().is_some_and(|arg| arg == "__shared") {
         // A dedicated process owns the shared interrupt handler and child lifetime.
         return ExitCode::from(unfolded_dev_tools::run_cli(args));
+    }
+    if let [command, manifests @ ..] = &args[..]
+        && command == "shared-pins"
+    {
+        // As below, the shared check prints and chooses the exit status.
+        let manifests = manifests.iter().map(PathBuf::from).collect();
+        return ExitCode::from(unfolded_dev_tools::shared_pins::run(
+            unfolded_dev_tools::shared_pins::Args { manifests },
+        ));
     }
     if let [command, lockfile] = &args[..]
         && command == "bevy-version"

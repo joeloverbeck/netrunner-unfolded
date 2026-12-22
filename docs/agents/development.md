@@ -36,7 +36,13 @@ not repeat the check. Running, interrupted, invalidated or missing records are
 not passing evidence. Inspect failures with `summary`, then read selected log
 ranges. Do not rerun unchanged passing work without a new concern.
 
-`scripts/check` also runs `netrunner-dev bevy-version Cargo.lock`, the shared
+`scripts/check` also runs `netrunner-dev shared-pins Cargo.toml tools/Cargo.toml`,
+the shared `shared_pins` check. It refuses manifests that pin unfolded-tabletop,
+the `wgpu-hal` patch included, at more than one revision, and names each revision
+with the lines that declare it. When it refuses, move every pin together with
+unfolded-tabletop's `move-pin`.
+
+`scripts/check` then runs `netrunner-dev bevy-version Cargo.lock`, the shared
 `bevy_version` check. It refuses Bevy's crates or wgpu's at two versions, and a
 `wgpu-hal` that does not come from the unfolded-tabletop repository. Netrunner
 takes each Bevy release together with unfolded-tabletop
