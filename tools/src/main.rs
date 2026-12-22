@@ -22,10 +22,10 @@ fn main() -> ExitCode {
         // A dedicated process owns the shared interrupt handler and child lifetime.
         return ExitCode::from(unfolded_dev_tools::run_cli(args));
     }
+    // Each shared check prints its summary or its report and chooses the exit status.
     if let [command, manifests @ ..] = &args[..]
         && command == "shared-pins"
     {
-        // As below, the shared check prints and chooses the exit status.
         let manifests = manifests.iter().map(PathBuf::from).collect();
         return ExitCode::from(unfolded_dev_tools::shared_pins::run(
             unfolded_dev_tools::shared_pins::Args { manifests },
@@ -34,7 +34,6 @@ fn main() -> ExitCode {
     if let [command, lockfile] = &args[..]
         && command == "bevy-version"
     {
-        // The shared check prints its summary or its report and chooses the exit status.
         let lockfile = PathBuf::from(lockfile);
         return ExitCode::from(unfolded_dev_tools::bevy_version::run(
             unfolded_dev_tools::bevy_version::Args { lockfile },
